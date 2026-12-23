@@ -19,8 +19,8 @@ html,body{min-height:100%}
 body{background:radial-gradient(circle at 50% 30%,var(--bg2),var(--bg) 70%);color:var(--ivory);font-family:"Mukta","Noto Sans Devanagari",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px 40px;gap:18px}
 h1{font-family:"Tiro Devanagari Hindi","Noto Serif Devanagari",serif;font-weight:400;font-size:1.5rem;color:var(--gold)}
 .topbar{display:flex;align-items:center;justify-content:center;gap:10px}
-#syncBtn{background:transparent;border:1px solid var(--dim);color:var(--gold);border-radius:50%;width:34px;height:34px;font-size:1.1rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#syncBtn.on{border-color:var(--gold);box-shadow:0 0 8px #f2b84b66}
+#syncBtn,#muteBtn{background:transparent;border:1px solid var(--dim);color:var(--gold);border-radius:50%;width:34px;height:34px;font-size:1.1rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#syncBtn.on,#muteBtn.on{border-color:var(--gold);box-shadow:0 0 8px #f2b84b66}
 .stats{display:flex;gap:22px;text-align:center}
 .stats div b{display:block;font-size:1.6rem;color:var(--ivory)}
 .stats div span{font-size:.85rem;color:var(--dim)}
@@ -52,6 +52,7 @@ h1{font-family:"Tiro Devanagari Hindi","Noto Serif Devanagari",serif;font-weight
 <div class="topbar">
   <h1>श्री राम नाम जाप</h1>
   <button id="syncBtn" aria-label="सिंक">☁</button>
+  <button id="muteBtn" aria-label="आवाज़ चालू/बंद">🔔</button>
 </div>
 <div class="stats">
   <div><b id="today">0</b><span>आज</span></div>
@@ -117,14 +118,19 @@ function render(){
 var tt;function toast(msg){var e=$('toast');e.textContent=msg;e.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('show');},3500);}
 
 // sound
+// mute (saved on this device only)
+var muted=false;try{muted=localStorage.getItem('ramJaapMute')==='1';}catch(e){}
+function renderMute(){var b=$('muteBtn');b.textContent=muted?'🔕':'🔔';b.classList.toggle('on',!muted);b.setAttribute('aria-pressed',muted?'true':'false');}
+$('muteBtn').addEventListener('click',function(){muted=!muted;try{localStorage.setItem('ramJaapMute',muted?'1':'0');}catch(e){}renderMute();if(!muted)tone(520,.18,.12);});
+renderMute();
 var ac;function tone(f,dur,vol){
-  if(!S.sound)return;
+  if(muted)return;
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
     var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';
     g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);
     o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur);}catch(e){}
 }
-function buzz(ms){if(S.sound&&navigator.vibrate)navigator.vibrate(ms);}
+function buzz(ms){if(!muted&&navigator.vibrate)navigator.vibrate(ms);}
 
 // tap
 var ta=$('tap');
